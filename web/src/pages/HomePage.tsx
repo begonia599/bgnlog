@@ -24,7 +24,7 @@ export default function HomePage() {
   const isFirstPage = page === 1 && !hasFilter
 
   useEffect(() => {
-    categoryApi.list().then((res) => setCategories(res.data.data || []))
+    categoryApi.list('post').then((res) => setCategories(res.data.data || []))
     tagApi.list().then((res) => setTags(res.data.data || []))
   }, [])
 

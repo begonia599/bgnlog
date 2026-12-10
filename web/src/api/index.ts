@@ -1,5 +1,5 @@
 import api from './client'
-import type { ApiResponse, Article, PaginatedData, Category, Tag, Comment, AuthTokens, UserProfile, OAuthAccountsData, Zone, ZoneRule, ZoneAccessDecision, ZonePost, ZonePostListResult, ZoneComment, SiteStats, SiteInfoSettings } from '@/types'
+import type { ApiResponse, Article, ArticleType, PaginatedData, Category, Tag, Comment, AuthTokens, UserProfile, OAuthAccountsData, Zone, ZoneRule, ZoneAccessDecision, ZonePost, ZonePostListResult, ZoneComment, SiteStats, SiteInfoSettings } from '@/types'
 
 // Auth
 export const authApi = {
@@ -65,8 +65,9 @@ export const articleApi = {
 
 // Categories
 export const categoryApi = {
-  list: () => api.get<ApiResponse<Category[]>>('/api/categories'),
-  create: (data: { name: string; description?: string; sort_order?: number }) =>
+  list: (type?: ArticleType) =>
+    api.get<ApiResponse<Category[]>>('/api/categories', { params: type ? { type } : undefined }),
+  create: (data: { name: string; description?: string; sort_order?: number; type: ArticleType }) =>
     api.post<ApiResponse<Category>>('/api/categories', data),
   update: (id: number, data: { name: string; description?: string; sort_order?: number }) =>
     api.put<ApiResponse<Category>>(`/api/categories/${id}`, data),

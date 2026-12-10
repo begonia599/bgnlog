@@ -18,7 +18,7 @@ func NewCategoryHandler(svc *service.CategoryService) *CategoryHandler {
 }
 
 func (h *CategoryHandler) List(c *gin.Context) {
-	categories, err := h.svc.List()
+	categories, err := h.svc.List(c.Query("type"))
 	if err != nil {
 		pkg.Error(c, http.StatusInternalServerError, "failed to list categories")
 		return
@@ -31,13 +31,14 @@ func (h *CategoryHandler) Create(c *gin.Context) {
 		Name        string `json:"name"`
 		Description string `json:"description"`
 		SortOrder   int    `json:"sort_order"`
+		Type        string `json:"type"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		pkg.Error(c, http.StatusBadRequest, "invalid request")
 		return
 	}
 
-	cat, err := h.svc.Create(req.Name, req.Description, req.SortOrder)
+	cat, err := h.svc.Create(req.Name, req.Description, req.SortOrder, req.Type)
 	if err != nil {
 		pkg.Error(c, http.StatusBadRequest, err.Error())
 		return

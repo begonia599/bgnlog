@@ -42,6 +42,9 @@ func main() {
 	// on both fresh installs and existing databases.
 	db.Exec("ALTER TABLE articles ADD COLUMN IF NOT EXISTS type VARCHAR(20) NOT NULL DEFAULT 'post'")
 	db.Exec("CREATE INDEX IF NOT EXISTS idx_articles_type ON articles(type)")
+	// Categories are scoped per kind too; existing ones stay 文稿 categories.
+	db.Exec("ALTER TABLE categories ADD COLUMN IF NOT EXISTS type VARCHAR(20) NOT NULL DEFAULT 'post'")
+	db.Exec("CREATE INDEX IF NOT EXISTS idx_categories_type ON categories(type)")
 
 	// Platform SDK
 	plat := sdk.New(&sdk.Config{
@@ -68,7 +71,7 @@ func main() {
 	likeRepo := repository.NewLikeRepository(db)
 
 	// Services
-	articleSvc := service.NewArticleService(articleRepo, tagRepo)
+	articleSvc := service.NewArticleService(articleRepo, tagRepo, categoryRepo)
 	categorySvc := service.NewCategoryService(categoryRepo)
 	tagSvc := service.NewTagService(tagRepo)
 	commentSvc := service.NewCommentService(commentRepo, articleRepo)

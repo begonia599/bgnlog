@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
-import { categoryApi, tagApi, settingsApi } from '@/api'
-import type { Category, Tag } from '@/types'
+import { tagApi, settingsApi } from '@/api'
+import type { Tag } from '@/types'
+import { CategoryManager } from '@/components/admin/CategoryManager'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -11,10 +12,7 @@ import { motion } from 'framer-motion'
 import { Save, Check } from 'lucide-react'
 
 export default function AdminPage() {
-  const [categories, setCategories] = useState<Category[]>([])
   const [tags, setTags] = useState<Tag[]>([])
-  const [newCatName, setNewCatName] = useState('')
-  const [newCatDesc, setNewCatDesc] = useState('')
   const [newTagName, setNewTagName] = useState('')
 
   // Hero settings
@@ -26,7 +24,6 @@ export default function AdminPage() {
   const [heroSaved, setHeroSaved] = useState(false)
 
   const fetchData = () => {
-    categoryApi.list().then((res) => setCategories(res.data.data || []))
     tagApi.list().then((res) => setTags(res.data.data || []))
   }
 
@@ -59,20 +56,6 @@ export default function AdminPage() {
     } finally {
       setHeroSaving(false)
     }
-  }
-
-  const handleCreateCategory = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!newCatName.trim()) return
-    await categoryApi.create({ name: newCatName, description: newCatDesc })
-    setNewCatName('')
-    setNewCatDesc('')
-    fetchData()
-  }
-
-  const handleDeleteCategory = async (id: number) => {
-    await categoryApi.delete(id)
-    fetchData()
   }
 
   const handleCreateTag = async (e: React.FormEvent) => {
@@ -161,41 +144,7 @@ export default function AdminPage() {
         </Card>
 
         <div className="grid gap-8 md:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">分类管理</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <form onSubmit={handleCreateCategory} className="space-y-3">
-                <div className="space-y-1">
-                  <Label>名称</Label>
-                  <Input value={newCatName} onChange={(e) => setNewCatName(e.target.value)} placeholder="分类名称" />
-                </div>
-                <div className="space-y-1">
-                  <Label>描述</Label>
-                  <Input value={newCatDesc} onChange={(e) => setNewCatDesc(e.target.value)} placeholder="可选描述" />
-                </div>
-                <Button type="submit" size="sm">添加分类</Button>
-              </form>
-
-              <Separator />
-
-              <div className="space-y-2">
-                {categories.map((cat) => (
-                  <div key={cat.id} className="flex items-center justify-between py-1">
-                    <div>
-                      <span className="text-sm font-medium">{cat.name}</span>
-                      {cat.description && <p className="text-xs text-muted-foreground">{cat.description}</p>}
-                    </div>
-                    <Button variant="ghost" size="sm" className="text-destructive h-7 text-xs" onClick={() => handleDeleteCategory(cat.id)}>
-                      删除
-                    </Button>
-                  </div>
-                ))}
-                {categories.length === 0 && <p className="text-sm text-muted-foreground">暂无分类</p>}
-              </div>
-            </CardContent>
-          </Card>
+          <CategoryManager />
 
           <Card>
             <CardHeader>

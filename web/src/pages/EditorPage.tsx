@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { articleApi, categoryApi, tagApi } from '@/api'
 import type { Category, Tag } from '@/types'
 import { Button } from '@/components/ui/button'
@@ -66,6 +66,10 @@ export default function EditorPage() {
       return
     }
     if (isEdit && articleId === null) return
+    if (articleType === 'note' && status === 'published' && categoryId === null) {
+      setSaveError('手记需要选择一个分类')
+      return
+    }
     setSaveError('')
     setSaving(true)
     try {
@@ -89,11 +93,15 @@ export default function EditorPage() {
       navigate(articleType === 'note' ? '/notes' : '/posts')
     } catch (err) {
       console.error('Save failed:', err)
-      setSaveError('保存失败，请稍后重试')
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
+      setSaveError(msg || '保存失败，请稍后重试')
     } finally {
       setSaving(false)
     }
   }
+
+  // 文稿 and 手记 each have their own categories.
+  const typeCategories = categories.filter((c) => c.type === articleType)
 
   const toggleTag = (tagId: number) => {
     setSelectedTagIds((prev) =>
@@ -148,17 +156,25 @@ export default function EditorPage() {
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label>分类</Label>
+            <Label>
+              分类
+              {articleType === 'note' && <span className="ml-1 text-xs font-normal text-muted-foreground">（手记必选）</span>}
+            </Label>
             <select
               value={categoryId || ''}
               onChange={(e) => setCategoryId(e.target.value ? Number(e.target.value) : null)}
               className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
-              <option value="">无分类</option>
-              {categories.map((cat) => (
+              <option value="">{articleType === 'note' ? '选择分类…' : '无分类'}</option>
+              {typeCategories.map((cat) => (
                 <option key={cat.id} value={cat.id}>{cat.name}</option>
               ))}
             </select>
+            {articleType === 'note' && typeCategories.length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                还没有手记分类，先去<Link to="/admin" className="underline underline-offset-2">后台</Link>建一个
+              </p>
+            )}
           </div>
           <div className="space-y-2">
             <Label>封面图</Label>
