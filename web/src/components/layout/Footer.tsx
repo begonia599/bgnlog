@@ -13,6 +13,9 @@ export function Footer() {
             <Link to="/search" className="transition-colors hover:text-foreground">
               搜索
             </Link>
+            <a href="/feed.xml" className="transition-colors hover:text-foreground">
+              RSS
+            </a>
           </nav>
 
           {/* Tech stack */}
@@ -23,7 +26,7 @@ export function Footer() {
 
         <div className="mt-8 text-center">
           <p className="text-xs text-muted-foreground/40">
-            &copy; {new Date().getFullYear()} Blog. All rights reserved.
+            &copy; {new Date().getFullYear()} 海棠小栈 · begonia
           </p>
         </div>
       </div>

@@ -10,6 +10,7 @@ import { Separator } from '@/components/ui/separator'
 import { Button } from '@/components/ui/button'
 import { formatDate } from '@/utils/date'
 import { readingMinutes } from '@/utils/readingTime'
+import { stripLeadingTitle } from '@/utils/stripLeadingTitle'
 import { motion } from 'framer-motion'
 import { useAuth } from '@/contexts/AuthContext'
 import { Pencil, Trash2 } from 'lucide-react'
@@ -93,6 +94,8 @@ export default function ArticlePage() {
     )
   }
 
+  const body = stripLeadingTitle(article.content, article.title)
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -100,7 +103,7 @@ export default function ArticlePage() {
       transition={{ duration: 0.5 }}
       className="mx-auto max-w-2xl px-6 py-20"
     >
-      <ArticleToc content={article.content} />
+      <ArticleToc content={body} />
       <article>
         <motion.header
           initial={{ opacity: 0, y: 20 }}
@@ -196,7 +199,7 @@ export default function ArticlePage() {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.5, delay: 0.3 }}
         >
-          <ArticleContent content={article.content} />
+          <ArticleContent content={body} />
         </motion.div>
       </article>
 
