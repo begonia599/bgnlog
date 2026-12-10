@@ -15,15 +15,39 @@ func NewCategoryService(repo *repository.CategoryRepository) *CategoryService {
 	return &CategoryService{repo: repo}
 }
 
-func (s *CategoryService) List() ([]model.Category, error) {
-	return s.repo.List()
+// NormalizeType maps any value to a valid article/category kind.
+func NormalizeType(t string) string {
+	if t == "note" {
+		return "note"
+	}
+	return "post"
+}
+
+// List returns categories with their published-article counts. categoryType
+// "post" or "note" filters by kind; anything else returns all.
+func (s *CategoryService) List(categoryType string) ([]model.Category, error) {
+	if categoryType != "post" && categoryType != "note" {
+		categoryType = ""
+	}
+	categories, err := s.repo.List(categoryType)
+	if err != nil {
+		return nil, err
+	}
+	counts, err := s.repo.PublishedCounts()
+	if err != nil {
+		return nil, err
+	}
+	for i := range categories {
+		categories[i].ArticleCount = counts[categories[i].ID]
+	}
+	return categories, nil
 }
 
 func (s *CategoryService) GetByID(id uint) (*model.Category, error) {
 	return s.repo.GetByID(id)
 }
 
-func (s *CategoryService) Create(name, description string, sortOrder int) (*model.Category, error) {
+func (s *CategoryService) Create(name, description string, sortOrder int, categoryType string) (*model.Category, error) {
 	if name == "" {
 		return nil, errors.New("name is required")
 	}
@@ -33,6 +57,7 @@ func (s *CategoryService) Create(name, description string, sortOrder int) (*mode
 		Slug:        pkg.GenerateSlug(name),
 		Description: description,
 		SortOrder:   sortOrder,
+		Type:        NormalizeType(categoryType),
 	}
 
 	if err := s.repo.Create(cat); err != nil {

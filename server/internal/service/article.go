@@ -10,12 +10,35 @@ import (
 )
 
 type ArticleService struct {
-	articleRepo *repository.ArticleRepository
-	tagRepo     *repository.TagRepository
+	articleRepo  *repository.ArticleRepository
+	tagRepo      *repository.TagRepository
+	categoryRepo *repository.CategoryRepository
 }
 
-func NewArticleService(articleRepo *repository.ArticleRepository, tagRepo *repository.TagRepository) *ArticleService {
-	return &ArticleService{articleRepo: articleRepo, tagRepo: tagRepo}
+func NewArticleService(articleRepo *repository.ArticleRepository, tagRepo *repository.TagRepository, categoryRepo *repository.CategoryRepository) *ArticleService {
+	return &ArticleService{articleRepo: articleRepo, tagRepo: tagRepo, categoryRepo: categoryRepo}
+}
+
+// checkCategory enforces the category rules: a category must belong to the
+// article's own kind, and a published 手记 must have one.
+func (s *ArticleService) checkCategory(articleType, status string, categoryID *uint) error {
+	if categoryID == nil {
+		if articleType == "note" && status == "published" {
+			return errors.New("手记需要选择一个分类")
+		}
+		return nil
+	}
+	cat, err := s.categoryRepo.GetByID(*categoryID)
+	if err != nil {
+		return errors.New("分类不存在")
+	}
+	if NormalizeType(cat.Type) != articleType {
+		if articleType == "note" {
+			return errors.New("请选择手记分类，而不是文稿分类")
+		}
+		return errors.New("请选择文稿分类，而不是手记分类")
+	}
+	return nil
 }
 
 type CreateArticleInput struct {
@@ -72,6 +95,10 @@ func (s *ArticleService) Create(input CreateArticleInput, authorID uint, authorN
 	articleType := input.Type
 	if articleType != "note" {
 		articleType = "post" // default & guard against unknown values
+	}
+
+	if err := s.checkCategory(articleType, status, input.CategoryID); err != nil {
+		return nil, err
 	}
 
 	var publishedAt *time.Time
@@ -141,6 +168,18 @@ func (s *ArticleService) Update(id uint, input UpdateArticleInput, userID uint, 
 	if input.CategoryID != nil {
 		article.CategoryID = input.CategoryID
 	}
+	nextStatus := article.Status
+	if input.Status != nil {
+		nextStatus = *input.Status
+	}
+	nextCategory := article.CategoryID
+	if input.CategoryID != nil {
+		nextCategory = input.CategoryID
+	}
+	if err := s.checkCategory(NormalizeType(article.Type), nextStatus, nextCategory); err != nil {
+		return nil, err
+	}
+
 	if input.Status != nil {
 		oldStatus := article.Status
 		article.Status = *input.Status

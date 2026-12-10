@@ -27,7 +27,13 @@ export interface Category {
   slug: string
   description: string
   sort_order: number
+  /** 文稿 (post) and 手记 (note) each have their own categories. */
+  type: ArticleType
+  /** Published articles in this category. */
+  article_count: number
 }
+
+export type ArticleType = 'post' | 'note'
 
 export interface Tag {
   id: number

@@ -8,9 +8,11 @@ import { Pencil } from 'lucide-react'
 interface ArticleCardProps {
   article: Article
   index?: number
+  /** Show the article's category next to its date (used on the 手记 list). */
+  showCategory?: boolean
 }
 
-export function ArticleCard({ article, index = 0 }: ArticleCardProps) {
+export function ArticleCard({ article, index = 0, showCategory = false }: ArticleCardProps) {
   const { user, isEditor, isAdmin } = useAuth()
   const navigate = useNavigate()
   const canEdit = isEditor && (isAdmin || article.author_id === user?.id)
@@ -36,6 +38,11 @@ export function ArticleCard({ article, index = 0 }: ArticleCardProps) {
             <time className="font-mono text-xs tracking-wider text-muted-foreground/60">
               {formatDate(article.published_at || article.created_at)}
             </time>
+            {showCategory && article.category && (
+              <span className="ml-3 md:ml-0 md:mt-2 md:block text-xs text-muted-foreground/60">
+                {article.category.name}
+              </span>
+            )}
           </div>
 
           {/* Content column */}
