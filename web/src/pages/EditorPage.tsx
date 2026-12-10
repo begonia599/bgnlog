@@ -11,10 +11,11 @@ import { ImageUpload } from '@/components/common/ImageUpload'
 import MDEditor from '@uiw/react-md-editor'
 
 export default function EditorPage() {
-  const { id } = useParams<{ id: string }>()
+  // The route param is the article's slug (/editor/:id kept for route compat).
+  const { id: slug } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const isEdit = !!id
+  const isEdit = !!slug
 
   // New posts pick their kind from ?type=; editing keeps the article's own kind.
   const [articleType, setArticleType] = useState<'post' | 'note'>(
@@ -32,6 +33,9 @@ export default function EditorPage() {
   const [categories, setCategories] = useState<Category[]>([])
   const [tags, setTags] = useState<Tag[]>([])
   const [saving, setSaving] = useState(false)
+  const [articleId, setArticleId] = useState<number | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
   useEffect(() => {
     categoryApi.list().then((res) => setCategories(res.data.data || []))
@@ -40,8 +44,10 @@ export default function EditorPage() {
 
   useEffect(() => {
     if (isEdit) {
-      articleApi.getBySlug(id!).then((res) => {
+      setLoadError(false)
+      articleApi.getBySlug(slug!).then((res) => {
         const a = res.data.data
+        setArticleId(a.id)
         setTitle(a.title)
         setContent(a.content)
         setExcerpt(a.excerpt)
@@ -50,12 +56,17 @@ export default function EditorPage() {
         setCategoryId(a.category_id)
         setSelectedTagIds(a.tags?.map((t) => t.id) || [])
         if (a.type) setArticleType(a.type)
-      })
+      }).catch(() => setLoadError(true))
     }
-  }, [id, isEdit])
+  }, [slug, isEdit])
 
   const handleSave = async (status: 'draft' | 'published') => {
-    if (!title.trim()) return
+    if (!title.trim()) {
+      setSaveError('请先填写标题')
+      return
+    }
+    if (isEdit && articleId === null) return
+    setSaveError('')
     setSaving(true)
     try {
       const data = {
@@ -71,14 +82,14 @@ export default function EditorPage() {
       }
 
       if (isEdit) {
-        const article = (await articleApi.getBySlug(id!)).data.data
-        await articleApi.update(article.id, data)
+        await articleApi.update(articleId!, data)
       } else {
         await articleApi.create(data)
       }
       navigate(articleType === 'note' ? '/notes' : '/posts')
     } catch (err) {
       console.error('Save failed:', err)
+      setSaveError('保存失败，请稍后重试')
     } finally {
       setSaving(false)
     }
@@ -90,19 +101,29 @@ export default function EditorPage() {
     )
   }
 
+  if (loadError) {
+    return (
+      <div className="mx-auto max-w-2xl px-6 py-32 text-center">
+        <h1 className="text-2xl font-semibold mb-2">文章加载失败</h1>
+        <p className="text-muted-foreground">找不到要编辑的文章，或者你没有权限编辑它</p>
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto max-w-4xl px-6 py-8">
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-2xl font-bold">{isEdit ? `编辑${typeLabel}` : `写${typeLabel}`}</h1>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => handleSave('draft')} disabled={saving}>
+          <Button variant="outline" onClick={() => handleSave('draft')} disabled={saving || (isEdit && articleId === null)}>
             保存草稿
           </Button>
-          <Button onClick={() => handleSave('published')} disabled={saving}>
+          <Button onClick={() => handleSave('published')} disabled={saving || (isEdit && articleId === null)}>
             {saving ? '保存中...' : '发布'}
           </Button>
         </div>
       </div>
+      {saveError && <p className="-mt-4 mb-6 text-sm text-destructive">{saveError}</p>}
 
       <div className="space-y-6">
         <div className="space-y-2">

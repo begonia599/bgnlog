@@ -124,7 +124,7 @@ export default function ArticlePage() {
                     variant="ghost"
                     size="sm"
                     className="h-8 w-8 p-0 rounded-full text-muted-foreground hover:text-foreground"
-                    onClick={() => navigate(`/editor/${article.id}`)}
+                    onClick={() => navigate(`/editor/${article.slug}`)}
                     title="编辑文章"
                   >
                     <Pencil className="h-4 w-4" />

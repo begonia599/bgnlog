@@ -18,7 +18,7 @@ export function ArticleCard({ article, index = 0 }: ArticleCardProps) {
   const handleEdit = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    navigate(`/editor/${article.id}`)
+    navigate(`/editor/${article.slug}`)
   }
 
   return (
