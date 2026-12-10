@@ -65,6 +65,10 @@ func Setup(r *gin.Engine, h Handlers, auth *middleware.AuthMiddleware, plat *sdk
 
 	// SEO / syndication (public, absolute URLs derived from request Host)
 	r.GET("/feed.xml", h.Article.Feed)
+	// Common feed paths readers try first; point them at the real feed.
+	for _, alias := range []string{"/rss.xml", "/atom.xml", "/rss", "/feed"} {
+		r.GET(alias, func(c *gin.Context) { c.Redirect(http.StatusMovedPermanently, "/feed.xml") })
+	}
 	r.GET("/notes.xml", h.Article.NotesFeed)
 	r.GET("/sitemap.xml", h.Article.Sitemap)
 	r.GET("/robots.txt", h.Article.Robots)
@@ -157,14 +161,21 @@ func Setup(r *gin.Engine, h Handlers, auth *middleware.AuthMiddleware, plat *sdk
 			// filling Open Graph tags. Article pages get per-article metadata;
 			// everything else gets site-level defaults. Absolute URLs are
 			// derived from the request (no hardcoded domain).
+			// The SPA still renders its own 404 page, but crawlers get a real
+			// 404 status for unknown paths and missing/unpublished articles.
 			origin := pkg.RequestOrigin(c)
 			meta := defaultMeta(origin, requestPath)
+			status := http.StatusOK
 			if slug, ok := strings.CutPrefix(requestPath, "/article/"); ok && slug != "" && !strings.Contains(slug, "/") {
 				if title, desc, cover, pub, found := h.Article.MetaBySlug(slug); found {
 					meta = articleMeta(origin, slug, title, desc, cover, pub)
+				} else {
+					status = http.StatusNotFound
 				}
+			} else if !isSPARoute(requestPath) {
+				status = http.StatusNotFound
 			}
-			serveIndexWithOG(c, indexPath, meta)
+			serveIndexWithOG(c, indexPath, meta, status)
 		})
 		r.Static("/assets", filepath.Join(staticDir, "assets"))
 		r.StaticFile("/favicon.ico", filepath.Join(staticDir, "favicon.ico"))
@@ -240,9 +251,10 @@ func articleMeta(origin, slug, title, desc, cover string, pub *time.Time) ogMeta
 // filled. Attribute values are HTML-escaped; the JSON-LD block is injected raw.
 // All URLs are absolute (origin derived from the request), so the site adapts
 // to whatever domain it is deployed on — no hardcoded domain needed.
-func serveIndexWithOG(c *gin.Context, indexPath string, meta ogMeta) {
+func serveIndexWithOG(c *gin.Context, indexPath string, meta ogMeta, status int) {
 	data, err := os.ReadFile(indexPath)
 	if err != nil {
+		c.Status(status)
 		c.File(indexPath) // fall back to plain serving
 		return
 	}
@@ -256,5 +268,45 @@ func serveIndexWithOG(c *gin.Context, indexPath string, meta ogMeta) {
 		"__OG_JSONLD__", meta.JSONLD,
 	)
 	out := repl.Replace(string(data))
-	c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(out))
+	c.Data(status, "text/html; charset=utf-8", []byte(out))
+}
+
+// spaRoutes mirrors the <Route> paths in web/src/App.tsx (except /article/:slug,
+// which is checked against the database). ":" segments match any one segment.
+// Keep in sync when adding a page: a missing entry only changes the HTTP
+// status to 404; the page itself still renders.
+var spaRoutes = []string{
+	"/", "/posts", "/notes", "/timeline", "/friends", "/search",
+	"/zone", "/zone/:slug", "/zone/:slug/post/:postId",
+	"/login", "/register", "/oauth/callback",
+	"/profile", "/editor", "/editor/:id", "/drafts", "/admin",
+}
+
+func isSPARoute(path string) bool {
+	if path != "/" {
+		path = strings.TrimSuffix(path, "/")
+	}
+	got := strings.Split(path, "/")
+	for _, route := range spaRoutes {
+		want := strings.Split(route, "/")
+		if len(want) != len(got) {
+			continue
+		}
+		match := true
+		for i := range want {
+			if strings.HasPrefix(want[i], ":") {
+				if got[i] == "" {
+					match = false
+					break
+				}
+			} else if want[i] != got[i] {
+				match = false
+				break
+			}
+		}
+		if match {
+			return true
+		}
+	}
+	return false
 }

@@ -117,12 +117,10 @@ func (h *AuthHandler) Me(c *gin.Context) {
 		if me.Profile.Nickname != "" {
 			pairs["hero_nickname"] = me.Profile.Nickname
 		}
-		if me.Profile.Bio != "" {
-			pairs["hero_bio"] = me.Profile.Bio
-		}
-		if len(pairs) > 0 {
-			_ = h.settings.SetMultiple(pairs)
-		}
+		// Bio is synced even when empty, so clearing it in the profile also
+		// clears the homepage line instead of leaving the old text behind.
+		pairs["hero_bio"] = me.Profile.Bio
+		_ = h.settings.SetMultiple(pairs)
 	}
 
 	pkg.Success(c, me)
