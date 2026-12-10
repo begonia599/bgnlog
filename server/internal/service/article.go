@@ -149,9 +149,10 @@ func (s *ArticleService) Update(id uint, input UpdateArticleInput, userID uint, 
 		return nil, errors.New("not authorized to edit this article")
 	}
 
+	// The slug is the article's permanent URL: it is set once at creation and
+	// kept on edits (even title changes), so existing links never break.
 	if input.Title != nil {
 		article.Title = *input.Title
-		article.Slug = pkg.UniqueSlug(*input.Title)
 	}
 	if input.Content != nil {
 		article.Content = *input.Content
