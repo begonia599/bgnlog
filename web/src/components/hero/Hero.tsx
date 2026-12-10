@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { InlineMarkdown } from '@/components/common/InlineMarkdown'
 import { useEffect, useState } from 'react'
 import { ChevronDown, Github, Mail, Sparkles } from 'lucide-react'
 import { settingsApi } from '@/api'
@@ -120,7 +121,7 @@ export function Hero() {
               variants={fadeUp}
               className="mb-8 max-w-md text-sm leading-relaxed text-muted-foreground/80"
             >
-              {bio}
+              <InlineMarkdown>{bio}</InlineMarkdown>
             </motion.p>
           )}
 

@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
+import { InlineMarkdown } from '@/components/common/InlineMarkdown'
 import { useAuth } from '@/contexts/AuthContext'
 import { authApi } from '@/api'
 import type { UserProfile, OAuthAccount } from '@/types'
@@ -127,7 +128,8 @@ function ProfileTab() {
     try {
       const res = await authApi.updateProfile({
         nickname: nickname || undefined,
-        bio: bio || undefined,
+        // Always send bio, so clearing it actually clears it.
+        bio,
         avatar_url: avatarUrl || undefined,
       })
       setProfile(res.data.data)
@@ -258,7 +260,7 @@ function ProfileTab() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="bio">个人简介</Label>
+            <Label htmlFor="bio">个人简介 <span className="text-xs font-normal text-muted-foreground">支持链接、**粗体**、`代码` 和 :sparkles: 这类表情</span></Label>
             <Textarea
               id="bio"
               value={bio}
@@ -285,7 +287,7 @@ function ProfileTab() {
           {profile?.bio ? (
             <div>
               <p className="text-xs text-muted-foreground/70 mb-1.5">简介</p>
-              <p className="text-sm leading-relaxed text-foreground/80">{profile.bio}</p>
+              <p className="text-sm leading-relaxed text-foreground/80"><InlineMarkdown>{profile.bio}</InlineMarkdown></p>
             </div>
           ) : (
             <p className="text-sm text-muted-foreground/50 italic">
