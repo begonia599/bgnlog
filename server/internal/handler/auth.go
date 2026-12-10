@@ -108,22 +108,28 @@ func (h *AuthHandler) Me(c *gin.Context) {
 		return
 	}
 
-	// Auto-sync admin's avatar, nickname and bio to hero settings on every page load
+	// Keep the homepage hero in step with the admin's profile.
 	if me.User.Role == "admin" {
-		pairs := map[string]string{}
-		if me.Profile.AvatarURL != "" {
-			pairs["hero_avatar_url"] = me.Profile.AvatarURL
-		}
-		if me.Profile.Nickname != "" {
-			pairs["hero_nickname"] = me.Profile.Nickname
-		}
-		// Bio is synced even when empty, so clearing it in the profile also
-		// clears the homepage line instead of leaving the old text behind.
-		pairs["hero_bio"] = me.Profile.Bio
-		_ = h.settings.SetMultiple(pairs)
+		h.syncHero(&me.Profile)
 	}
 
 	pkg.Success(c, me)
+}
+
+// syncHero copies the admin's avatar, nickname and bio to the homepage hero
+// settings. Bio is copied even when empty, so clearing it in the profile also
+// clears the homepage line instead of leaving the old text behind.
+func (h *AuthHandler) syncHero(p *sdk.UserProfile) {
+	pairs := map[string]string{"hero_bio": p.Bio}
+	if p.AvatarURL != "" {
+		pairs["hero_avatar_url"] = p.AvatarURL
+	}
+	if p.Nickname != "" {
+		pairs["hero_nickname"] = p.Nickname
+	}
+	if err := h.settings.SetMultiple(pairs); err != nil {
+		log.Printf("Warning: failed to sync hero settings: %v", err)
+	}
 }
 
 func (h *AuthHandler) GetProfile(c *gin.Context) {
@@ -154,14 +160,10 @@ func (h *AuthHandler) UpdateProfile(c *gin.Context) {
 		return
 	}
 
-	// Auto-sync avatar to hero settings when admin updates avatar
-	if req.AvatarURL != nil && *req.AvatarURL != "" {
-		role, _ := c.Get("role")
-		if role == "admin" {
-			if err := h.settings.SetMultiple(map[string]string{"hero_avatar_url": *req.AvatarURL}); err != nil {
-				log.Printf("Warning: failed to sync hero avatar: %v", err)
-			}
-		}
+	// Sync the admin's profile to the homepage hero right away, so the change
+	// shows up without waiting for the next full page load.
+	if role, _ := c.Get("role"); role == "admin" {
+		h.syncHero(profile)
 	}
 
 	pkg.Success(c, profile)
